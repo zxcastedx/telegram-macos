@@ -1,6 +1,8 @@
 name: Build Telegram for Windows x64
 
 on:
+  push:
+    branches: [windows-build]
   workflow_dispatch:
 
 permissions:
@@ -46,8 +48,11 @@ jobs:
           python -m pip install --upgrade pip meson
           $gitUnix = "$env:ProgramFiles\Git\usr\bin"
           $gitBin = "$env:ProgramFiles\Git\bin"
+          $pythonScripts = python -c "import sysconfig; print(sysconfig.get_path('scripts'))"
+          $env:PATH = "$gitUnix;$gitBin;$pythonScripts;$env:ChocolateyInstall\bin;$env:PATH"
           "$gitUnix" >> $env:GITHUB_PATH
           "$gitBin" >> $env:GITHUB_PATH
+          "$pythonScripts" >> $env:GITHUB_PATH
           where.exe git
           where.exe bash
           where.exe perl
