@@ -114,6 +114,15 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-telegram-cargo-
 
+      - name: Restore Swift build cache
+        id: restore-swift-build
+        uses: actions/cache/restore@v4
+        with:
+          path: src/packages/TelegramHost/.build
+          key: ${{ runner.os }}-telegram-swift-build-v1-${{ hashFiles('src/packages/**/Package.swift', 'src/packages/**/*.swift', 'src/submodules/**/Package.swift') }}
+          restore-keys: |
+            ${{ runner.os }}-telegram-swift-build-v1-
+
       - name: Stage Telegram Engine
         shell: pwsh
         working-directory: src
@@ -151,3 +160,10 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
           key: ${{ runner.os }}-telegram-cargo-${{ hashFiles('src/submodules/telegram-ios/third-party/mtproto-engine/Cargo.lock') }}
+
+      - name: Save Swift build cache
+        if: always() && steps.restore-swift-build.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: src/packages/TelegramHost/.build
+          key: ${{ runner.os }}-telegram-swift-build-v1-${{ hashFiles('src/packages/**/Package.swift', 'src/packages/**/*.swift', 'src/submodules/**/Package.swift') }}
