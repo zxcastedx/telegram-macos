@@ -75,6 +75,30 @@ jobs:
           git clone --filter=blob:none --single-branch --branch loom-macos-pin https://github.com/TelegramMessenger/Telegram-iOS.git submodules/telegram-ios
           git -C submodules/telegram-ios submodule update --init -- third-party/mtproto-engine third-party/td/td
 
+      - name: Record Telegram-iOS source revision
+        id: ios
+        shell: pwsh
+        working-directory: src
+        run: |
+          $sha = git -C submodules/telegram-ios rev-parse HEAD
+          "sha=$sha" >> $env:GITHUB_OUTPUT
+
+      - name: Restore staged engine cache
+        uses: actions/cache@v4
+        with:
+          path: C:\telegram-engine\cache
+          key: ${{ runner.os }}-telegram-engine-${{ steps.ios.outputs.sha }}-${{ hashFiles('src/tools/engine/stage.py', 'src/tools/engine/generated.py', 'src/tools/engine/files.py') }}
+
+      - name: Restore Rust dependency cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-telegram-cargo-${{ hashFiles('src/submodules/telegram-ios/third-party/mtproto-engine/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-telegram-cargo-
+
       - name: Stage Telegram Engine
         shell: pwsh
         working-directory: src
