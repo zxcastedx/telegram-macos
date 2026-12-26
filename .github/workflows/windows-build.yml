@@ -84,13 +84,15 @@ jobs:
           "sha=$sha" >> $env:GITHUB_OUTPUT
 
       - name: Restore staged engine cache
-        uses: actions/cache@v4
+        id: restore-engine
+        uses: actions/cache/restore@v4
         with:
           path: C:\telegram-engine\cache
           key: ${{ runner.os }}-telegram-engine-${{ steps.ios.outputs.sha }}-${{ hashFiles('src/tools/engine/stage.py', 'src/tools/engine/generated.py', 'src/tools/engine/files.py') }}
 
       - name: Restore Rust dependency cache
-        uses: actions/cache@v4
+        id: restore-rust
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.cargo/registry
@@ -120,3 +122,19 @@ jobs:
           path: src/Telegram-windows-x86_64.zip
           if-no-files-found: error
           retention-days: 7
+
+      - name: Save staged engine cache
+        if: always() && steps.restore-engine.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: C:\telegram-engine\cache
+          key: ${{ runner.os }}-telegram-engine-${{ steps.ios.outputs.sha }}-${{ hashFiles('src/tools/engine/stage.py', 'src/tools/engine/generated.py', 'src/tools/engine/files.py') }}
+
+      - name: Save Rust dependency cache
+        if: always() && steps.restore-rust.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-telegram-cargo-${{ hashFiles('src/submodules/telegram-ios/third-party/mtproto-engine/Cargo.lock') }}
