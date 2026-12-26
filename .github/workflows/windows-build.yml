@@ -72,32 +72,7 @@ jobs:
           git config submodule.submodules/tgcalls.url "https://github.com/TelegramMessenger/tgcalls.git"
           git submodule update --init --recursive -- packages/Loom third-party/widget-sandbox submodules/tlottie submodules/tg_owt submodules/tgcalls submodules/libprisma submodules/tinyasr
 
-          git clone --filter=blob:none --sparse --single-branch --branch loom-macos-pin https://github.com/TelegramMessenger/Telegram-iOS.git submodules/telegram-ios
-          git -C submodules/telegram-ios sparse-checkout set `
-            submodules/SSignalKit/SwiftSignalKit2/Source `
-            submodules/ManagedFile/Sources `
-            submodules/Utils/RangeSet/Sources `
-            submodules/Emoji/Sources `
-            submodules/MediaPreuploadRegistry/Sources `
-            submodules/SimBindRules/Sources `
-            submodules/TelegramUI/Components/RichTextEditor/Sources/RichTextEditorCore `
-            submodules/TelegramCore/FlatBuffers/Sources `
-            submodules/PasscodeCore/Sources `
-            submodules/PasscodeCore/Tests/PasscodeCoreTests `
-            submodules/Postbox/Sources `
-            submodules/TelegramCore/Sources `
-            submodules/MTProtoRustEngine/Sources/MTProtoRustEngine `
-            submodules/MTProtoRustEngine/Sources/MTProtoRustEngineMapping `
-            submodules/WalletContext/Sources `
-            submodules/WalletContext/Tests `
-            submodules/sqlcipher `
-            third-party/lean-runtime `
-            third-party/mtproto-engine `
-            third-party/td/td `
-            submodules/ffmpeg `
-            third-party/mozjpeg `
-            third-party/opus `
-            third-party/rnnoise
+          git clone --filter=blob:none --single-branch --branch loom-macos-pin https://github.com/TelegramMessenger/Telegram-iOS.git submodules/telegram-ios
           git -C submodules/telegram-ios submodule update --init -- third-party/mtproto-engine third-party/td/td
 
       - name: Stage Telegram Engine
