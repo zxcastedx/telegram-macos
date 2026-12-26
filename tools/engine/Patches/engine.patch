@@ -1717,7 +1717,7 @@
                  var legacyRecordDict: [AccountRecordId: AccountRecord<Types.Attribute>] = [:]
                  for record in self.legacyRecordTable.getRecords() {
                      legacyRecordDict[record.id] = record
-@@ -524,1 +524,1 @@
+@@ -524,3 +524,3 @@
 -            if let _ = try? data.write(to: URL(fileURLWithPath: self.atomicStatePath), options: [.atomic]) {
 +            if PlatformFiles.save([UInt8](data), to: URL(fileURLWithPath: self.atomicStatePath)) {
          } catch let e {
