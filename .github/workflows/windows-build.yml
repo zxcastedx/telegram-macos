@@ -1,0 +1,108 @@
+name: Build Telegram for Windows x64
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: telegram-windows-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: src
+
+      - name: Install build tools
+        shell: pwsh
+        run: |
+          choco install -y make nasm gperf
+          python -m pip install --upgrade pip meson
+          $env:PATH = "$env:ProgramFiles\Git\usr\bin;$env:ProgramFiles\Git\bin;$env:USERPROFILE\.cargo\bin;$env:PATH"
+          "PATH=$env:PATH" >> $env:GITHUB_ENV
+          git --version
+          bash --version
+          perl --version
+          make --version
+          meson --version
+          nasm --version
+          gperf --version
+          cmake --version
+          ninja --version
+
+      - name: Install Swift 6.4.4 without assertion checks
+        shell: pwsh
+        run: |
+          $url = "https://download.swift.org/swift-6.4.4-release/windows10/swift-6.4.4-RELEASE/swift-6.4.4-RELEASE-windows10.exe"
+          $installer = Join-Path $env:RUNNER_TEMP "swift-6.4.4-windows10.exe"
+          Invoke-WebRequest -Uri $url -OutFile $installer
+          $process = Start-Process -FilePath $installer -ArgumentList @("/quiet", "/norestart", "OptionsInstallAssertsToolchain=0", "OptionsInstallNoAssertsToolchain=1") -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Swift installer exited with code $($process.ExitCode)" }
+          $swift = Get-ChildItem "$env:LOCALAPPDATA\Programs\Swift" -Filter swift.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $swift) { throw "swift.exe was not found after installation" }
+          $swiftBin = $swift.Directory.FullName
+          $env:PATH = "$swiftBin;$env:PATH"
+          "PATH=$env:PATH" >> $env:GITHUB_ENV
+          swift --version
+          clang --version
+
+      - name: Install Rust
+        shell: pwsh
+        run: |
+          $installer = Join-Path $env:RUNNER_TEMP "rustup-init.exe"
+          Invoke-WebRequest -Uri "https://win.rustup.rs/x86_64" -OutFile $installer
+          $process = Start-Process -FilePath $installer -ArgumentList @("-y", "--default-toolchain", "stable", "--profile", "minimal") -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "rustup installer exited with code $($process.ExitCode)" }
+          $env:PATH = "$env:USERPROFILE\.cargo\bin;$env:PATH"
+          "PATH=$env:PATH" >> $env:GITHUB_ENV
+          rustc --version
+          cargo --version
+
+      - name: Checkout public submodules
+        shell: pwsh
+        working-directory: src
+        run: |
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git config submodule.submodules/tg_owt.url "https://github.com/macosswift/tg_owt.git"
+          git config submodule.submodules/tgcalls.url "https://github.com/TelegramMessenger/tgcalls.git"
+          git submodule update --init --recursive -- packages/Loom third-party/widget-sandbox submodules/tlottie submodules/tg_owt submodules/tgcalls submodules/libprisma submodules/tinyasr
+
+          git clone --filter=blob:none --sparse --single-branch --branch loom-macos-pin https://github.com/TelegramMessenger/Telegram-iOS.git submodules/telegram-ios
+          git -C submodules/telegram-ios sparse-checkout set submodules/SSignalKit submodules/ManagedFile submodules/Utils/RangeSet submodules/Emoji submodules/MediaPreuploadRegistry submodules/SimBindRules submodules/TelegramUI/Components/RichTextEditor/Sources/RichTextEditorCore submodules/TelegramCore/FlatBuffers submodules/PasscodeCore submodules/Postbox submodules/TelegramCore submodules/MTProtoRustEngine submodules/WalletContext submodules/sqlcipher submodules/ffmpeg third-party/lean-runtime third-party/mtproto-engine third-party/td third-party/mozjpeg third-party/opus third-party/rnnoise
+          git -C submodules/telegram-ios submodule update --init -- third-party/mtproto-engine third-party/td/td submodules/sqlcipher
+
+      - name: Stage Telegram Engine
+        shell: pwsh
+        working-directory: src
+        run: |
+          python -B tools/engine/stage.py C:\telegram-engine
+          if (-not (Test-Path C:\telegram-engine\Package.swift)) { throw "Engine staging did not produce Package.swift" }
+
+      - name: Build Telegram
+        shell: pwsh
+        working-directory: src
+        run: |
+          python -B packages/TelegramHost/build.py --engine C:\telegram-engine --configuration release --jobs 2
+
+      - name: Package portable Windows build
+        shell: pwsh
+        working-directory: src
+        run: |
+          python -B tools/package-app/package.py --tree packages/TelegramHost Telegram-windows-x86_64
+          if (-not (Test-Path Telegram-windows-x86_64.zip)) { throw "Portable ZIP was not created" }
+
+      - name: Upload portable build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegram-windows-x86_64
+          path: src/Telegram-windows-x86_64.zip
+          if-no-files-found: error
+          retention-days: 7
