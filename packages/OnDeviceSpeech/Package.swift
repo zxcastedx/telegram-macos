@@ -15,7 +15,15 @@ let speechArchive = speechLibrary + "/telegram_speech.lib"
 #else
 let speechArchive = speechLibrary + "/libtelegram_speech.a"
 #endif
+#if os(Windows)
+// Keep the optional speech recognizer disabled in the Windows executable for now.
+// Both this archive and TelegramEngine's client_native.lib embed Rust core, which
+// produces duplicate symbols when the two static libraries are linked together.
+// SpeechLibraryMissing.c provides the existing no-engine fallback implementation.
+let hasLibrary = false
+#else
 let hasLibrary = !portableOnly || FileManager.default.fileExists(atPath: speechArchive)
+#endif
 let documentPackages: [Package.Dependency] = hasDocuments ? [.package(name: "DocumentXPC", path: "../DocumentXPC")] : []
 let documentProducts: [Target.Dependency] = hasDocuments ? [.product(name: "DocumentXPC", package: "DocumentXPC")] : []
 let macPackages: [Package.Dependency] = portableOnly ? [] : [
