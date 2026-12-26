@@ -45,6 +45,19 @@ jobs:
         shell: pwsh
         run: |
           choco install -y make nasm
+          if (Get-Command refreshenv -ErrorAction SilentlyContinue) { refreshenv }
+          $nasmCandidates = @(
+            "$env:ProgramFiles\NASM",
+            "${env:ProgramFiles(x86)}\NASM",
+            "$env:ChocolateyInstall\lib\nasm\tools"
+          )
+          foreach ($candidate in $nasmCandidates) {
+            if (Test-Path (Join-Path $candidate "nasm.exe")) {
+              $env:PATH = "$candidate;$env:PATH"
+              "$candidate" >> $env:GITHUB_PATH
+              break
+            }
+          }
           python -m pip install --upgrade pip meson
           $gitUnix = "$env:ProgramFiles\Git\usr\bin"
           $gitBin = "$env:ProgramFiles\Git\bin"
