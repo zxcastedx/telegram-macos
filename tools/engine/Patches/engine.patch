@@ -1719,7 +1719,9 @@
                      legacyRecordDict[record.id] = record
 @@ -524,3 +524,3 @@
 -            if let _ = try? data.write(to: URL(fileURLWithPath: self.atomicStatePath), options: [.atomic]) {
-+            if PlatformFiles.save([UInt8](data), to: URL(fileURLWithPath: self.atomicStatePath)) {
+-            }
++            guard PlatformFiles.save([UInt8](data), to: URL(fileURLWithPath: self.atomicStatePath)) else { throw CocoaError(.fileWriteUnknown) }
++            self.currentAtomicStateUpdated = false
          } catch let e {
              postboxLog("AccountManager: the state could not be saved, will try again: \(e)")
 @@ -555,7 +559,7 @@
