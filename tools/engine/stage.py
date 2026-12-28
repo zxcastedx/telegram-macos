@@ -230,6 +230,16 @@ def build_engine(base, cache):
             if changed != text:
                 write(path, changed)
 
+    story_context = base / "Sources/TelegramCore/TelegramEngine/Messages/StoryListContext.swift"
+    if story_context.is_file():
+        source = read(story_context)
+        broken = "initialized.get() |> filter { $0 } |> take(1) |> mapToSignal { _ in posix_read() |> deliverOn(queue) }"
+        fixed = "initialized.get() |> filter { $0 } |> take(1) |> mapToSignal { _ in read() |> deliverOn(queue) }"
+        if broken in source:
+            write(story_context, source.replace(broken, fixed, 1))
+        elif fixed not in source:
+            sys.exit(f"unexpected story-list read implementation in {story_context}")
+
 
 def check_paths(*paths):
     for path in paths:
