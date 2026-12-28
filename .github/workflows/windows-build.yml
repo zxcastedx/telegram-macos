@@ -145,9 +145,18 @@ jobs:
       - name: Build and package portable Telegram
         shell: pwsh
         working-directory: src
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
         run: |
-          python -B tools/package-app/package.py --tree packages/TelegramHost --configuration release Telegram-windows-x86_64
-          if (-not (Test-Path Telegram-windows-x86_64.zip)) { throw "Portable ZIP was not created" }
+          $credentials = Join-Path (Resolve-Path "packages/TelegramHost") "api-credentials.json"
+          try {
+            @{ apiId = $env:TELEGRAM_API_ID; apiHash = $env:TELEGRAM_API_HASH } | ConvertTo-Json -Compress | Set-Content -Path $credentials -Encoding utf8
+            python -B tools/package-app/package.py --tree packages/TelegramHost --configuration release Telegram-windows-x86_64
+            if (-not (Test-Path Telegram-windows-x86_64.zip)) { throw "Portable ZIP was not created" }
+          } finally {
+            Remove-Item -LiteralPath $credentials -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Upload portable build
         uses: actions/upload-artifact@v4
