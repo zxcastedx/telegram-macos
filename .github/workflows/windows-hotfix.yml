@@ -1,0 +1,38 @@
+name: Windows credential hotfix (reuse existing build)
+
+on:
+  push:
+    branches:
+      - windows-hotfix
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  repack:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout hotfix helper
+        uses: actions/checkout@v4
+
+      - name: Download previous successful Windows build
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          gh run download 51972071836 --repo zxcastedx/telegram-macos --name Telegram-windows-x86_64 --dir old-artifact
+
+      - name: Inject editable credential config and launcher
+        shell: pwsh
+        run: |
+          python tools/package-windows-hotfix.py
+
+      - name: Upload patched portable client
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegram-windows-x86_64-hotfix
+          path: Telegram-windows-x86_64.zip
+          if-no-files-found: error
+          compression-level: 0
