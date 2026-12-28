@@ -1,11 +1,32 @@
 import Foundation
 
 public final class ApiEnvironment {
-    public static var apiId:Int32 {
-        return Int32(ProcessInfo.processInfo.environment["TELEGRAM_API_ID"] ?? "") ?? 9
+    private static let credentials: [String: Any] = {
+        let environment = ProcessInfo.processInfo.environment
+        if let id = environment["TELEGRAM_API_ID"],
+           let hash = environment["TELEGRAM_API_HASH"],
+           !id.isEmpty, !hash.isEmpty {
+            return ["apiId": id, "apiHash": hash]
+        }
+
+        let executable = URL(fileURLWithPath: CommandLine.arguments.first ?? "")
+        let configURL = executable.deletingLastPathComponent().appendingPathComponent("api-credentials.json")
+        guard let data = try? Data(contentsOf: configURL),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return [:]
+        }
+        return object
+    }()
+
+    public static var apiId: Int32 {
+        if let value = credentials["apiId"] as? Int32 { return value }
+        if let value = credentials["apiId"] as? Int { return Int32(exactly: value) ?? 0 }
+        if let value = credentials["apiId"] as? String { return Int32(value) ?? 0 }
+        return 0
     }
-    public static var apiHash:String {
-        return ProcessInfo.processInfo.environment["TELEGRAM_API_HASH"] ?? ""
+
+    public static var apiHash: String {
+        return credentials["apiHash"] as? String ?? ""
     }
     
     public static var bundleId: String { return "ru.keepcoder.Telegram" }
