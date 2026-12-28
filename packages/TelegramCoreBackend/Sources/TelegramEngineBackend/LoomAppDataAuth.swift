@@ -735,7 +735,8 @@ public final class LoomAppDataAuthBackend: LoomAppDataBackend {
         tokenDisposable.set(request)
         request.set((tokenSignal |> deliverOnMainQueue).start(next: { [weak self] result in
             self?.updateState { $0.tokenResult = result }
-        }, error: { [weak self] _ in
+        }, error: { [weak self] error in
+            NSLog("LegacyMP QR auth token export failed: %@", String(describing: error))
             self?.updateState { $0.tokenResult = nil }
         }))
     }
@@ -764,6 +765,9 @@ public final class LoomAppDataAuthBackend: LoomAppDataBackend {
 
     private func updateTokenStep(_ token: AuthTransferExportedToken?, state: State) {
         qrToken = token?.value.base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-")
+            .replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
         qrUpdatedAt = ProcessInfo.processInfo.systemUptime
         #if APP_STORE || os(Linux) || os(Windows)
         qrPasskey = passkeyAvailable(in: state)
