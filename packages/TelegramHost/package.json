@@ -1,8 +1,14 @@
 {
   "script": "build.py",
   "engine": "../../tools/engine/stage.py",
-  "programs": ["Telegram"],
-  "data": ["../../Telegram-Mac/*.lproj/Localizable.strings", "../Loom/Devkit/desktop/zoneinfo"],
+  "programs": [
+    "Telegram"
+  ],
+  "data": [
+    "../../Telegram-Mac/*.lproj/Localizable.strings",
+    "../Loom/Devkit/desktop/zoneinfo",
+    "api-credentials.json"
+  ],
   "licenses": {
     "LICENSE.txt": "../../LICENSE",
     "LICENSE-Loom.txt": "../Loom/LICENSE",
@@ -30,13 +36,37 @@
     "LICENSE-ICU.txt": "LICENSE-ICU.txt"
   },
   "libraries": {
-    "libloom_gpui.so": ["LICENSE-Loom.txt", "LICENSE-IBM-Plex.txt"],
-    "libcall_engine.so": ["LICENSE-WebRTC.txt", "LICENSE-tgcalls.txt"],
-    "lib_FoundationICU.so": ["LICENSE-ICU.txt"]
+    "libloom_gpui.so": [
+      "LICENSE-Loom.txt",
+      "LICENSE-IBM-Plex.txt"
+    ],
+    "libcall_engine.so": [
+      "LICENSE-WebRTC.txt",
+      "LICENSE-tgcalls.txt"
+    ],
+    "lib_FoundationICU.so": [
+      "LICENSE-ICU.txt"
+    ]
   },
-  "rustCrates": ["engine:native", "../Loom/Devkit/gpui", "../Loom/Devkit/media", "../../submodules/tlottie"],
-  "desktop": {"entry": "telegram.desktop", "icon": "../../Telegram-Mac/Assets.xcassets/AppIcon.appiconset/Logo_256.png"},
+  "rustCrates": [
+    "engine:native",
+    "../Loom/Devkit/gpui",
+    "../Loom/Devkit/media",
+    "../../submodules/tlottie"
+  ],
+  "desktop": {
+    "entry": "telegram.desktop",
+    "icon": "../../Telegram-Mac/Assets.xcassets/AppIcon.appiconset/Logo_256.png"
+  },
   "setup": "telegram.iss",
-  "smoke": ["--open", "settings.general", "--wait", "10"],
-  "oldest": {"GLIBC": "2.35", "GLIBCXX": "3.4.30"}
+  "smoke": [
+    "--open",
+    "settings.general",
+    "--wait",
+    "10"
+  ],
+  "oldest": {
+    "GLIBC": "2.35",
+    "GLIBCXX": "3.4.30"
+  }
 }
