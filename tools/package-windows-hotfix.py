@@ -2,12 +2,17 @@ import pathlib
 import zipfile
 
 outer = next(pathlib.Path("old-artifact").glob("*.zip"))
-with zipfile.ZipFile(outer) as archive:
-    nested_name = next(name for name in archive.namelist() if name.lower().endswith(".zip"))
-    inner_bytes = archive.read(nested_name)
-
 package = pathlib.Path("Telegram-windows-x86_64.zip")
-package.write_bytes(inner_bytes)
+with zipfile.ZipFile(outer) as archive:
+    nested_names = [name for name in archive.namelist() if name.lower().endswith(".zip")]
+    if nested_names:
+        package.write_bytes(archive.read(nested_names[0]))
+    else:
+        # gh run download has already unpacked the Actions artifact.
+        candidates = list(pathlib.Path("old-artifact").rglob("*.zip"))
+        if not candidates:
+            raise RuntimeError("The downloaded artifact does not contain a portable ZIP.")
+        package.write_bytes(candidates[0].read_bytes())
 patched = package.with_suffix(".patched.zip")
 
 config = b'{\n  "apiId": "PASTE_API_ID_HERE",\n  "apiHash": "PASTE_API_HASH_HERE"\n}\n'
